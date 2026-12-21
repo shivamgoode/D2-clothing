@@ -1,0 +1,21 @@
+{
+  "name": "d2-store",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "install:all": "npm ci --include=dev --prefix frontend && npm ci --include=dev --prefix backend && npm ci --omit=dev --prefix server",
+    "dev": "node scripts/dev.mjs",
+    "dev:storefront": "npm --prefix frontend run dev",
+    "dev:admin": "npm --prefix backend run dev",
+    "dev:api": "npm --prefix server run dev",
+    "build:storefront": "npm --prefix frontend run build",
+    "build:admin": "npm --prefix backend run build",
+    "build:all": "npm run build:storefront && npm run build:admin",
+    "start:api": "npm --prefix server run start",
+    "hash-admin-password": "npm --prefix server run hash-admin-password",
+    "test": "npm --prefix server test"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}
