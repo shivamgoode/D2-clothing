@@ -14,6 +14,9 @@ export async function storeApi(path, options = {}) {
 
   try {
     const response = await storeClient.request({ url: path, ...requestOptions, data });
+    if (!response.data || typeof response.data !== "object") {
+      throw new Error("D2 is temporarily unavailable. Please try again.");
+    }
     return response.data;
   } catch (requestError) {
     const message = requestError.response?.data?.error

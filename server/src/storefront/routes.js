@@ -9,8 +9,10 @@ import { storeConfig, storefrontOrigin } from "../config/store.js";
 import { findCatalog, findPublishedProduct, publishedProducts } from "../services/catalog.js";
 
 const storefrontDist = new URL("../../../frontend/dist/", import.meta.url);
+const storefrontIndex = new URL("index.html", storefrontDist);
 const rendererUrl = new URL("../../../frontend/dist-ssr/entry-server.js", import.meta.url);
 const adminDist = new URL("../../../backend/dist/", import.meta.url);
+const adminIndex = new URL("index.html", adminDist);
 
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
 const serialize = (value) => JSON.stringify(value).replace(/</g, "\\u003c");
@@ -51,20 +53,26 @@ export async function sitemap(_req, res) {
 export async function mountWebApps(app) {
   app.get(["/sitemap.xml", "/api/sitemap.xml"], sitemap);
   app.get("/robots.txt", (_req, res) => res.type("text/plain").send(`User-agent: *\nDisallow: /api/\nSitemap: ${storefrontOrigin()}/sitemap.xml\n`));
-  if (!existsSync(rendererUrl)) {
-    if (process.env.NODE_ENV === "production") throw new Error("Build the storefront and admin using npm run build:all first.");
-    return;
+  if (process.env.NODE_ENV === "production") {
+    const builds = [
+      ["frontend/dist/index.html", storefrontIndex],
+      ["frontend/dist-ssr/entry-server.js", rendererUrl],
+      ["backend/dist/index.html", adminIndex],
+    ];
+    const missing = builds.filter(([, file]) => !existsSync(file)).map(([path]) => path);
+    if (missing.length) throw new Error(`Missing production build files (${missing.join(", ")}). Run npm run build:all from the repository root.`);
   }
+  if (!existsSync(rendererUrl)) return;
 
   const [template, { renderStorefront, getMetadata }] = await Promise.all([
-    readFile(new URL("index.html", storefrontDist), "utf8"),
+    readFile(storefrontIndex, "utf8"),
     import(rendererUrl.href),
   ]);
-  const adminIndex = fileURLToPath(new URL("index.html", adminDist));
+  const adminIndexPath = fileURLToPath(adminIndex);
   const noIndex = (_req, res, next) => { res.set("X-Robots-Tag", "noindex, nofollow"); next(); };
   const assets = (directory) => express.static(fileURLToPath(new URL("assets/", directory)), { immutable: true, maxAge: "1y", fallthrough: false });
   app.use("/admin/assets", noIndex, assets(adminDist));
-  app.get(["/admin", "/admin/"], noIndex, (_req, res) => res.set("Cache-Control", "no-store").sendFile(adminIndex));
+  app.get(["/admin", "/admin/"], noIndex, (_req, res) => res.set("Cache-Control", "no-store").sendFile(adminIndexPath));
   app.use("/assets", assets(storefrontDist));
   app.use(express.static(fileURLToPath(storefrontDist), { index: false, maxAge: "1h" }));
 

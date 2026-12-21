@@ -37,7 +37,23 @@ Paid online orders can enter fulfilment. Admins can approve eligible customer ca
 
 ## Deploy to Render
 
-Commit and push the repository, then select **New → Blueprint** in Render and connect the branch containing the root `render.yaml`. The Blueprint builds the storefront and admin and serves both from one Node web service. If you create the service in the dashboard, use these settings. [Render Blueprints](https://render.com/docs/infrastructure-as-code)
+### Prepare the GitHub branch
+
+From the repository root, use Node.js 24 and run the same install and build commands Render will use. Generate an admin password hash with the interactive command below. For a dashboard-managed Web Service, generate its `JWT_SECRET` with the last command. The Blueprint can generate that value for you.
+
+```bash
+npm run install:all
+npm run build:all
+npm test
+npm run hash-admin-password
+openssl rand -hex 32
+```
+
+Commit the reviewed changes and push the branch connected to Render. For `main`, run `git push origin main`.
+
+### Configure the Web Service
+
+Update your existing **Web Service → Settings** using the values below. For a new deployment, you can select **New → Blueprint** and connect the GitHub branch containing `render.yaml`. Review the resources and compute plan before applying the Blueprint. [Render Blueprints](https://render.com/docs/infrastructure-as-code)
 
 | Render setting | Value |
 | --- | --- |
@@ -47,12 +63,50 @@ Commit and push the repository, then select **New → Blueprint** in Render and 
 | Start Command | `npm run start:api` |
 | Health Check Path | `/api/health` |
 
-The server needs the sibling directories to load shared catalog code and serve both builds. It listens on `0.0.0.0` using the `PORT` supplied by Render. The storefront is at `/`, the admin at `/admin` and the API at `/api`. Both browser apps use a relative `/api` URL by default. [Render monorepo support](https://render.com/docs/monorepo-support) and [web service settings](https://render.com/docs/web-services)
+The build uses the npm lockfiles for all three directories. `npm run start:api` starts `server/src/index.js` and binds to `0.0.0.0` using Render's `PORT`. The storefront is at `/`, the admin at `/admin` and the API at `/api`. They all share the Web Service URL. [Render monorepo support](https://render.com/docs/monorepo-support) and [web service settings](https://render.com/docs/web-services)
 
-1. Set `NODE_ENV=production` and use the Node version pinned in the Blueprint. Enter `MONGODB_URI`, `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, the three `CLOUDINARY_*` values from the environment example, and `SUPPORT_EMAIL` under the Render service's environment variables. Generate the admin password hash with `npm run hash-admin-password`. The Blueprint generates `JWT_SECRET`. For a manually created service, set a random secret of at least 32 characters. Keep local `.env` files out of Git. [Render environment variables](https://render.com/docs/configure-environment-variables)
-2. Use a production MongoDB Atlas connection string and database user with access to the D2 database. Add the Render service's outbound IP ranges to your Atlas IP access list and configure database backups. The storefront's products, stories, customers and orders come from the database that `MONGODB_URI` selects. Publish your catalog to that database before launch. [MongoDB Atlas on Render](https://www.mongodb.com/docs/atlas/reference/partner-integrations/render/) and [Render outbound IPs](https://render.com/docs/outbound-ip-addresses)
-3. Set `STOREFRONT_URL` to the exact HTTPS origin after verifying a custom domain. Without this setting, the server uses Render's public service URL. Set `SHIPPING_FEE`, `PRIVACY_POLICY_URL` and `SHIPPING_RETURNS_URL` for your store. For online payments, configure the Stripe keys together and register the public HTTPS webhook from the payments section. [Render custom domains](https://render.com/docs/custom-domains)
-4. Check `/api/health`, `/admin`, a published product page and `/sitemap.xml`. Try an image upload, a cash-on-delivery order and, if enabled, a Stripe checkout, webhook and refund in test mode. Review the instance plan before launch. Render's Free web service can spin down when idle. [Render Free service limits](https://render.com/docs/free)
+Use the [Render environment template](server/.env.render.example) when filling in the Web Service's Environment tab.
+
+1. Set `NODE_ENV=production`, `NODE_VERSION=24.24.0`, `SKIP_INSTALL_DEPS=true` and `VITE_API_URL=/api`. The explicit build command handles dependency installation. Enter `MONGODB_URI`, `JWT_SECRET`, `ADMIN_EMAIL` and `ADMIN_PASSWORD_HASH`. Add the three `CLOUDINARY_*` values for product and story uploads, and set `SUPPORT_EMAIL` for customer enquiries. Keep local `.env` files out of Git. [Render environment variables](https://render.com/docs/configure-environment-variables) and [Node runtime settings](https://render.com/docs/environment-variables#nodejs)
+2. Use a production MongoDB Atlas connection string with the database name in the path, such as `mongodb+srv://<user>:<encoded-password>@<cluster>/d2_store?retryWrites=true&w=majority`. Give the database user access to D2 and add the Render service's outbound IP ranges to the Atlas IP access list. Configure database backups. Publish your catalog to the database selected by `MONGODB_URI`. [Atlas connection setup](https://www.mongodb.com/docs/atlas/driver-connection/) and [Render outbound IPs](https://render.com/docs/outbound-ip-addresses)
+3. Leave `STOREFRONT_URL` unset to use Render's HTTPS service URL. Set it to the exact HTTPS origin once a custom domain is verified. Set `SHIPPING_FEE`, `PRIVACY_POLICY_URL` and `SHIPPING_RETURNS_URL` for your store. For online payments, configure the Stripe keys together and register the public HTTPS webhook from the payments section. [Render custom domains](https://render.com/docs/custom-domains)
+4. Choose **Save, rebuild, and deploy** after entering the environment values. The deploy log should show `npm run start:api` and `D2 store listening on port` followed by Render's assigned port. [Render deployment options](https://render.com/docs/configure-environment-variables#in-the-render-dashboard)
+
+### Verify the deployment
+
+Replace the example origin with your Web Service URL.
+
+```bash
+D2_URL=https://your-d2-service.onrender.com
+curl -fsS "$D2_URL/api/health"
+curl -fsS "$D2_URL/api/store-config"
+curl -fsS "$D2_URL/api/story"
+curl -fsS "$D2_URL/api/products?sort=featured&page=1&limit=4"
+curl -fsS -o /dev/null "$D2_URL/"
+curl -fsS -o /dev/null "$D2_URL/admin"
+curl -fsS "$D2_URL/sitemap.xml"
+```
+
+Confirm the health response reports `"ok": true`. Sign in to `/admin` and try an image upload and a cash-on-delivery order. If you enable Stripe, test checkout, webhooks and refunds with test keys. Review the instance plan before launch. Free Web Services can spin down when idle. [Render Free service limits](https://render.com/docs/free)
+
+### Redeploy from the terminal
+
+On macOS, use the Render CLI after configuring the Web Service. Replace `srv-YOUR-SERVICE-ID` with the ID from the Render Dashboard. A Git push can also trigger a deploy when auto-deploy is enabled. [Render CLI](https://render.com/docs/cli) and [Render auto-deploys](https://render.com/docs/deploys#automatic-deploys)
+
+```bash
+brew install render
+render login
+render deploys create srv-YOUR-SERVICE-ID --wait
+```
+
+### Connect a separate Render Static Site
+
+If your frontend's `/api/products`, `/api/story` or `/api/store-config` requests return 404, check which service is receiving them. The root Blueprint serves all three endpoints on the same host as the storefront. A separate Static Site sends `/api` requests to its own host unless you configure the Web Service URL. [Render Static Sites](https://render.com/docs/static-sites)
+
+1. Open `https://YOUR-WEB-SERVICE.onrender.com/api/health` and confirm it returns `"ok": true`. Use the Node Web Service created from the root Blueprint.
+2. Set `VITE_API_URL=https://YOUR-WEB-SERVICE.onrender.com/api` in the **Static Site** environment. Set its Root Directory to `frontend`, Build Command to `npm ci && npm run build:static`, and Publish Directory to `dist`. Redeploy to include the URL in the browser bundle. [Render static Vite builds](https://render.com/tutorials/web-service-vs-static-site/static-sites)
+3. Set `STOREFRONT_URL=https://YOUR-STATIC-SITE.onrender.com` on the **Web Service** and redeploy it. Use the exact HTTPS origin so browser requests are allowed and checkout returns to the public storefront.
+4. Add a Static Site **Rewrite** from `/*` to `/index.html` so direct links to products, collections and checkout load the React app. For server-rendered product pages and the dynamic sitemap, use the combined Web Service URL as the public storefront. [Render rewrites](https://render.com/docs/redirects-rewrites)
 
 ## Verification
 

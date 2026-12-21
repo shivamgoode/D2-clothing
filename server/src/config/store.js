@@ -1,8 +1,8 @@
 export function storefrontOrigin() {
   const value = process.env.STOREFRONT_URL || process.env.RENDER_EXTERNAL_URL;
   if (!value && process.env.NODE_ENV !== "production") return "http://localhost:5173";
-  const url = new URL(value);
-  if (url.pathname !== "/" || url.search || url.hash || url.username || url.password || !["https:", "http:"].includes(url.protocol) || (process.env.NODE_ENV === "production" && url.protocol !== "https:")) {
+  const url = URL.canParse(value) ? new URL(value) : null;
+  if (!url || url.pathname !== "/" || url.search || url.hash || url.username || url.password || !["https:", "http:"].includes(url.protocol) || (process.env.NODE_ENV === "production" && url.protocol !== "https:")) {
     throw new Error("STOREFRONT_URL must be the storefront origin. Production requires HTTPS.");
   }
   return url.origin;

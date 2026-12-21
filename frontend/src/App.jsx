@@ -114,10 +114,13 @@ export default function App({ initial = {} }) {
     const controller = new AbortController();
     const failed = (error) => {
       if (controller.signal.aborted) return;
-      if (error.status === 404) setNotFound(true);
-      else setCatalogError(error.message);
+      setCatalogError(error.message);
     };
-    if (productId) loadProduct(safelyDecode(productId), controller.signal).then(setProduct).catch(failed);
+    if (productId) loadProduct(safelyDecode(productId), controller.signal).then(setProduct).catch((error) => {
+      if (controller.signal.aborted) return;
+      if (error.status === 404) setNotFound(true);
+      else failed(error);
+    });
     if (path === "/" || isCatalogPath(path)) {
       const options = catalogOptions(path, new URLSearchParams(search));
       loadProducts({ ...options, limit: path === "/" ? 4 : 24 }, controller.signal).then(setCatalog).catch(failed);
