@@ -110,6 +110,12 @@ If your frontend's `/api/products`, `/api/story` or `/api/store-config` requests
 3. Set `STOREFRONT_URL=https://YOUR-STATIC-SITE.onrender.com` on the **Web Service** and redeploy it. Use the exact HTTPS origin so browser requests are allowed and checkout returns to the public storefront.
 4. Add a Static Site **Rewrite** from `/*` to `/index.html` so direct links to products, collections and checkout load the React app. For server-rendered product pages and the dynamic sitemap, use the combined Web Service URL as the public storefront. [Render rewrites](https://render.com/docs/redirects-rewrites)
 
+### Deploy the admin as a Render Static Site
+
+On the admin Static Site, set Root Directory to `backend`, Build Command to `npm ci && npm run build`, and Publish Directory to `dist`. This build serves the admin at the root of its domain. Set `VITE_API_URL` to the Web Service's public HTTPS URL followed by `/api`, then rebuild. [Render static builds](https://render.com/docs/static-sites) and [Vite build paths](https://vite.dev/guide/build.html#public-base-path)
+
+Set `ADMIN_URL` on the API Web Service to the admin Static Site's exact HTTPS origin and redeploy the API to allow admin requests. When the Web Service hosts the admin at `/admin`, its root `npm run build:all` command sets the appropriate asset path.
+
 ## Verification
 
 `npm run build:all` builds both frontends and the storefront server renderer. `npm test` runs the API checks. Set `D2_TEST_MONGODB_URI` to a dedicated MongoDB test instance that supports transactions to run the integration suite after building. The suite uses its own temporary database and synthetic payment events.

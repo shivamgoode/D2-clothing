@@ -10,7 +10,7 @@
     "dev:admin": "npm --prefix backend run dev",
     "dev:api": "npm --prefix server run dev",
     "build:storefront": "npm --prefix frontend run build",
-    "build:admin": "npm --prefix backend run build",
+    "build:admin": "npm --prefix backend run build -- --base=/admin/",
     "build:all": "npm run build:storefront && npm run build:admin",
     "start:api": "npm --prefix server run start",
     "hash-admin-password": "npm --prefix server run hash-admin-password",
