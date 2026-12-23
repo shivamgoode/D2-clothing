@@ -147,10 +147,16 @@ async function start() {
   });
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  start().catch(async (error) => {
+export async function startServer() {
+  try {
+    await start();
+  } catch (error) {
     console.error("D2 startup failed.", error.syscall === "querySrv" ? "MongoDB SRV lookup failed. Check database network access." : error.message);
     await mongoose.disconnect();
     process.exitCode = 1;
-  });
+  }
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  await startServer();
 }

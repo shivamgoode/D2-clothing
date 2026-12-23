@@ -65,6 +65,8 @@ Update your existing **Web Service → Settings** using the values below. For a 
 
 The build uses the npm lockfiles for all three directories. `npm run start:api` starts `server/src/index.js` and binds to `0.0.0.0` using Render's `PORT`. The storefront is at `/`, the admin at `/admin` and the API at `/api`. They all share the Web Service URL. [Render monorepo support](https://render.com/docs/monorepo-support) and [web service settings](https://render.com/docs/web-services)
 
+Existing Render services with Root Directory `server`, Build Command `yarn` and Start Command `node server.js` can deploy the same branch. The server's Yarn install builds both browser apps on Render, and `server/server.js` starts the same API. Use the settings in the table for new services.
+
 Use the [Render environment template](server/.env.render.example) when filling in the Web Service's Environment tab.
 
 1. Set `NODE_ENV=production`, `NODE_VERSION=24.24.0`, `SKIP_INSTALL_DEPS=true` and `VITE_API_URL=/api`. The explicit build command handles dependency installation. Enter `MONGODB_URI`, `JWT_SECRET`, `ADMIN_EMAIL` and `ADMIN_PASSWORD_HASH`. Add the three `CLOUDINARY_*` values for product and story uploads, and set `SUPPORT_EMAIL` for customer enquiries. Keep local `.env` files out of Git. [Render environment variables](https://render.com/docs/configure-environment-variables) and [Node runtime settings](https://render.com/docs/environment-variables#nodejs)

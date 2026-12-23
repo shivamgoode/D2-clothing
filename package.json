@@ -3,7 +3,8 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "install:all": "npm ci --include=dev --prefix frontend && npm ci --include=dev --prefix backend && npm ci --omit=dev --prefix server",
+    "install:web": "npm ci --include=dev --prefix frontend && npm ci --include=dev --prefix backend",
+    "install:all": "npm run install:web && npm ci --omit=dev --prefix server",
     "dev": "node scripts/dev.mjs",
     "dev:storefront": "npm --prefix frontend run dev",
     "dev:admin": "npm --prefix backend run dev",
