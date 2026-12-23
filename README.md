@@ -12,12 +12,12 @@ D2 is an India-focused clothing storefront, with a React back office and an Expr
 ## Local setup
 
 1. Use Node.js 24 and install the dependencies with `npm run install:all`.
-2. Start a MongoDB replica set, or use a dedicated development database in MongoDB Atlas. Inventory and order changes use transactions. A standalone MongoDB instance cannot run checkout.
-3. Copy `server/.env.example` to `server/.env`. Set `MONGODB_URI`, `JWT_SECRET`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD_HASH`. Generate a random secret with `openssl rand -hex 32` and generate the bcrypt hash with `npm run hash-admin-password`. When Cloudinary credentials are blank, development uploads are saved in `server/.uploads/`. Upload images through Cloudinary for the deployed store.
+2. In MongoDB Atlas, open your cluster's **Connect → Drivers** page and copy the connection string for Node.js. Give your database user access to a development database and add your development machine's public IP to the Atlas IP access list. Inventory and order changes use transactions. [Atlas connection setup](https://www.mongodb.com/docs/atlas/driver-connection/)
+3. Copy `server/.env.example` to `server/.env` if you need to create it. Set `MONGODB_URI` to the Atlas connection string with the development database name in its path. Set `JWT_SECRET`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD_HASH`. Generate a random secret with `openssl rand -hex 32` and generate the bcrypt hash with `npm run hash-admin-password`. When Cloudinary credentials are blank, development uploads are saved in `server/.uploads/`. Upload images through Cloudinary for the deployed store.
 4. Run `npm run dev` from the repository root to start the API, storefront, and admin together. Open the storefront at `http://localhost:5173` and the admin at `http://localhost:5174`. The development frontends proxy `/api` to port 4000. Press `Ctrl+C` to stop the apps this command started. Use `npm run dev:api`, `npm run dev:storefront`, or `npm run dev:admin` to run an app by itself.
 5. Sign in to the admin and publish products with photos, prices, fit and care notes, and stock for each size and colour. Use **Our story** to publish the homepage heading, story text, and an optional image; these are saved in MongoDB and shown on the storefront.
 
-For a local MongoDB installation, start a single-node replica set with `mongod --dbpath <data-directory> --replSet rs0 --bind_ip 127.0.0.1`, then run `mongosh --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'` once. The example URI points to that replica set.
+Restart `npm run dev` after saving a new `MONGODB_URI`. Confirm MongoDB is connected by running `curl -fsS http://localhost:4000/api/health` and checking that `ok` is `true`.
 
 The API loads configuration from `server/.env` when started with a root npm script. Set `STOREFRONT_URL=http://localhost:4000` to test the built storefront on the API origin, then run `npm run build:all` and `npm run start:api`. Open `/` for the shop and `/admin` for the back office.
 
@@ -112,7 +112,7 @@ If your frontend's `/api/products`, `/api/story` or `/api/store-config` requests
 
 ## Verification
 
-`npm run build:all` builds both frontends and the storefront server renderer. `npm test` runs the API checks. Set `D2_TEST_MONGODB_URI` to a local MongoDB replica-set URI to run the integration suite after building. The suite uses its own temporary database and synthetic payment events.
+`npm run build:all` builds both frontends and the storefront server renderer. `npm test` runs the API checks. Set `D2_TEST_MONGODB_URI` to a dedicated MongoDB test instance that supports transactions to run the integration suite after building. The suite uses its own temporary database and synthetic payment events.
 
 ## Campaign imagery
 
