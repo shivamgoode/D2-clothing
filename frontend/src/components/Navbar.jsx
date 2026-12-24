@@ -7,15 +7,12 @@ const links = [
   ["Our story", "/#story"],
 ];
 
-export default function Navbar({ cartCount, customer }) {
+export default function Navbar({ cartCount, customer, overHero }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <header className="d2-header">
+    <header className={`d2-header${overHero ? " d2-header--hero" : ""}`}>
       <nav className="d2-nav" aria-label="Main navigation">
-        <a className="d2-wordmark" href="/" aria-label="D2 home">
-          <img src="/images/d2-logo.png" width={60} height={90} alt="" />
-        </a>
         <button
           className="d2-menu"
           type="button"
@@ -26,6 +23,10 @@ export default function Navbar({ cartCount, customer }) {
         >
           {menuOpen ? <X size={21} /> : <Menu size={21} />}
         </button>
+        <a className="d2-nav-brand" href="/" aria-label="D2 home">
+          <span className="d2-nav-brand-mark">D2</span>
+          <span className="d2-nav-brand-name">Clothing</span>
+        </a>
         <div
           className={`d2-links${menuOpen ? " open" : ""}`}
           id="main-navigation"
@@ -37,15 +38,21 @@ export default function Navbar({ cartCount, customer }) {
           ))}
         </div>
         <div className="d2-actions">
-          <a href="/#catalog-search" aria-label="Search clothing">
-            <Search size={20} />
+          <form className="d2-nav-search" role="search" action="/shop" aria-label="Search clothing">
+            <input type="search" name="q" aria-label="Search clothing" placeholder="Search clothes…" maxLength={30} />
+            <button type="submit" aria-label="Search">
+              <Search size={19} />
+            </button>
+          </form>
+          <a className="d2-search-shortcut" href="/shop#catalog-search" aria-label="Search clothing">
+            <Search size={21} />
           </a>
           <a href="/account" aria-label={customer ? "Your account" : "Sign in"}>
-            <UserRound size={20} />
+            <UserRound size={22} />
           </a>
-          <a href="/checkout" aria-label={`Shopping bag, ${cartCount} items`}>
-            <ShoppingBag size={20} />
-            <span aria-hidden="true">{cartCount}</span>
+          <a className="d2-nav-bag" href="/checkout" aria-label={`Shopping bag, ${cartCount} items`}>
+            <ShoppingBag size={22} />
+            <span aria-hidden="true" className="d2-nav-count">{cartCount}</span>
           </a>
         </div>
       </nav>

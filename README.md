@@ -122,6 +122,12 @@ Set `ADMIN_URL` on the API Web Service to the admin Static Site's exact HTTPS or
 
 ## Campaign imagery
 
-The storefront campaign image was generated with built-in ImageGen. Both JPEG sizes use the same original artwork.
+The streetwear hero was generated with built-in ImageGen. The same artwork is available in [desktop](frontend/public/images/d2-streetwear.jpg) and [small](frontend/public/images/d2-streetwear-small.jpg) sizes.
+
+```text
+Use case: photorealistic-natural. Asset type: full-bleed fashion storefront hero background with HTML lettering and navigation overlaid later. Wide horizontal 2:1 cinematic editorial photograph in a moody industrial streetwear boutique. A rugged black steel clothing rail is clearly visible in the right half, carrying a black varsity bomber with unbranded ivory piping, a washed charcoal jacket, a cream overshirt, and faded black and tan denim on wood hangers. A plain black cap sits on a low concrete plinth at the far right. Raw board-formed concrete walls and a little deep-green foliage at the far left, with muted blacks, cement grays and off-white highlights. Concentrate the clothing rack in the right 50% of the composition and keep its strongest details around center-right so it crops gracefully on smaller screens. The left 48% is genuinely dark, uncluttered negative space with subtle wall and plant texture for high-contrast white headline text. Leave the upper band in quiet shadow for an overlaid bar. Real fabric, slightly grainy editorial film photography, defined side lighting on garments. Edge-to-edge image, no people, text, typography, logos, watermarks, graphics, website elements or borders.
+```
+
+The earlier courtyard campaign also used built-in ImageGen and was saved in two JPEG sizes.
 
 > Use case: photorealistic-natural. Asset type: D2 clothing storefront hero. Luxury indie fashion campaign photograph, horizontal 3:2. Two contemporary South Asian fashion models, a dark-haired woman in a long cocoa oversized trench and a man in a stone cotton overshirt with cream trousers, standing apart in an architectural warm beige concrete courtyard. Editorial full-body framing, both faces and clothing inside the middle 70% so mobile cropping works, strong late-afternoon daylight and diagonal shadows, restrained warm monochrome, striking but wearable styling, realistic fabric grain, 35mm film color. No text, logos, watermarks or graphics.

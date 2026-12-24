@@ -199,7 +199,7 @@ export default function App({ initial = {} }) {
   return (
     <>
       <a href="#main-content" className="skip-link">Skip to content</a>
-      <Navbar cartCount={cartCount} customer={customer} />
+      <Navbar cartCount={cartCount} customer={customer} overHero={path === "/" && !notFound} />
       <main id="main-content">{page}</main>
       <Footer supportEmail={config?.supportEmail} privacyPolicy={config?.privacyPolicy} shippingReturns={config?.shippingReturns} />
       {bagMessage && <div className="bag-toast" role="status"><Check size={17} />{bagMessage} <a href="/checkout">View bag ({cartCount})</a></div>}

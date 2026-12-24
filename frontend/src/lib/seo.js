@@ -1,6 +1,6 @@
 import { catalogOptions, isCatalogPath, productUrl } from "./catalog.js";
 
-export const campaignImage = "/images/d2-campaign.jpg";
+export const campaignImage = "/images/d2-streetwear.jpg";
 const baseDescription = "Explore D2 clothing and accessories. Shop relaxed silhouettes, everyday layers and versatile wardrobe pieces.";
 const schemaContext = "https://schema.org";
 
