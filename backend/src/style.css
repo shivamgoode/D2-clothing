@@ -131,6 +131,9 @@ body, .admin-shell, .admin-main { background: #0a0a0b; color: #f3f1ef; }
 .order-admin-address strong, .order-admin-item strong { color: #f0eeec; }
 .order-admin-item small, .order-admin-item b { color: #aaa7a6; }
 .order-admin-controls label, .order-filter-wrap { color: #b7b4b3; }
+.order-delete-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; margin-top: 12px; }
+.order-delete-controls small { color: #b7b4b3; }
+.order-delete-controls button:disabled { opacity: .55; cursor: not-allowed; }
 .order-filter-wrap select, .order-admin-controls select, .order-admin-controls label > input[type=number],
 .tracking-field input, .editor-scroll input:not([type=checkbox]), .editor-scroll select,
 .editor-scroll textarea, .story-editor textarea, .story-image-fields input, .login-card input {

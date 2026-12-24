@@ -52,6 +52,7 @@ const orderSchema = new mongoose.Schema({
   trackingNumber: { type: String, trim: true, default: "" },
   cancellationRequest: { type: cancellationRequestSchema, default: () => ({}) },
   stockReturnedAt: { type: Date, default: null },
+  adminDeletedAt: { type: Date, default: null },
   customerNote: { type: String, trim: true, maxlength: 1000, default: "" },
 }, { timestamps: true });
 

@@ -29,7 +29,7 @@ export default function AdminApp() {
   const [orderPages, setOrderPages] = useState(1);
   const [statusFilter, setStatusFilter] = useState("all");
   const [orderSearch, setOrderSearch] = useState("");
-  const latestReload = useRef(0);
+  const latestOrderQuery = useRef(null);
   const [search, setSearch] = useState("");
   const [editorProduct, setEditorProduct] = useState(undefined);
   const [busy, setBusy] = useState(false);
@@ -37,13 +37,15 @@ export default function AdminApp() {
   const [toast, setToast] = useState("");
 
   const reload = async (authToken = token, page = orderPage, status = statusFilter, query = orderSearch) => {
-    const request = ++latestReload.current;
+    const request = { authToken, page, status, query };
+    latestOrderQuery.current = request;
     const [stats, productData, orderData] = await Promise.all([
       api("/admin/dashboard", { token: authToken }),
       api("/admin/products", { token: authToken }),
       api(`/admin/orders?limit=30&page=${page}&status=${encodeURIComponent(status)}&search=${encodeURIComponent(query)}`, { token: authToken }),
     ]);
-    if (request !== latestReload.current) return;
+    if (request !== latestOrderQuery.current) return;
+    request.page = orderData.page;
     setDashboard(stats);
     setProducts(productData.products);
     setOrders(orderData.orders);
@@ -70,7 +72,7 @@ export default function AdminApp() {
   };
 
   function logout() {
-    latestReload.current += 1;
+    latestOrderQuery.current = null;
     sessionStorage.removeItem("d2-admin-token");
     localStorage.removeItem("arusa-admin-token");
     sessionStorage.removeItem("d2-admin-email");
@@ -103,9 +105,9 @@ export default function AdminApp() {
     setError("");
     try {
       const path = editorProduct?.id ? `/admin/products/${editorProduct.id}` : "/admin/products";
-      await api(path, { token, method: editorProduct?.id ? "PUT" : "POST", body: JSON.stringify(payload) });
+      const { product } = await api(path, { token, method: editorProduct?.id ? "PUT" : "POST", body: JSON.stringify(payload) });
       setEditorProduct(undefined);
-      setToast("Product saved successfully.");
+      setToast(product.published ? "Product saved and visible in the storefront catalog." : "Product saved as a draft.");
       await reload();
     } catch (saveError) {
       setError(getAdminError(saveError));
@@ -135,6 +137,20 @@ export default function AdminApp() {
       setDashboard(next);
     } catch (orderError) {
       setError(getAdminError(orderError));
+    }
+  }
+
+  async function deleteOrder(order) {
+    setError("");
+    try {
+      await api(`/admin/orders/${order._id}`, { token, method: "DELETE" });
+      const view = latestOrderQuery.current;
+      if (view?.authToken !== token) return;
+      setOrders((current) => current.filter((item) => item._id !== order._id));
+      setToast(`Order ${order.orderNumber} deleted from the admin list.`);
+      await reload(token, view.page, view.status, view.query);
+    } catch (deleteError) {
+      if (latestOrderQuery.current?.authToken === token) setError(getAdminError(deleteError));
     }
   }
 
@@ -177,7 +193,7 @@ export default function AdminApp() {
         {section === "overview" && <Overview dashboard={dashboard} products={products} orders={orders} setSection={setSection} onCreate={() => { setSection("products"); setEditorProduct(null); }} />}
         {section === "products" && <ProductManager products={filteredProducts} search={search} setSearch={setSearch} onCreate={() => setEditorProduct(null)} onEdit={setEditorProduct} onDelete={deleteProduct} />}
         {section === "story" && <StoryEditor token={token} />}
-        {section === "orders" && <OrderManager orders={orders} statusFilter={statusFilter} onFilter={filterOrders} query={orderSearch} page={orderPage} pages={orderPages} onPageChange={(nextPage) => reload(token, nextPage).catch((requestError) => setError(getAdminError(requestError)))} onUpdate={updateOrder} onReviewCancellation={reviewCancellation} />}
+        {section === "orders" && <OrderManager orders={orders} statusFilter={statusFilter} onFilter={filterOrders} query={orderSearch} page={orderPage} pages={orderPages} onPageChange={(nextPage) => reload(token, nextPage).catch((requestError) => setError(getAdminError(requestError)))} onUpdate={updateOrder} onReviewCancellation={reviewCancellation} onDelete={deleteOrder} />}
       </main>
 
       {editorProduct !== undefined && <ProductEditor product={editorProduct || null} token={token} busy={busy} onClose={() => setEditorProduct(undefined)} onSave={saveProduct} />}
@@ -201,14 +217,14 @@ function ProductManager({ products, search, setSearch, onCreate, onEdit, onDelet
   return <section className="admin-content"><div className="admin-page-heading"><div><p className="eyebrow">CATALOG</p><h1>Products</h1><p>Add new pieces, update inventory and control what customers can see.</p></div><button className="admin-primary" onClick={onCreate}><Plus size={16} /> Add product</button></div><div className="table-toolbar"><label className="admin-search"><Search size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search products" /></label><span>{products.length} products</span></div><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Visibility</th><th>Actions</th></tr></thead><tbody>{products.map((product) => <tr key={product.id}><td><div className="table-product"><img src={product.image} alt="" /><div><strong>{product.name}</strong><small>{product.tag || product.slug}</small></div></div></td><td>{product.category}</td><td>{money(product.price)}</td><td>{product.variants.reduce((sum, variant) => sum + variant.stock, 0)}</td><td><span className={product.published ? "visibility visible" : "visibility draft"}>{product.published ? "Published" : "Draft"}</span></td><td><div className="row-actions"><button onClick={() => onEdit(product)} aria-label={`Edit ${product.name}`}><Pencil size={15} /></button><button className="delete-action" onClick={() => onDelete(product)} aria-label={`Delete ${product.name}`}><Trash2 size={15} /></button></div></td></tr>)}</tbody></table>{!products.length && <EmptyState message="No products found. Add a product to start your catalog." />}</div></section>;
 }
 
-function OrderManager({ orders, statusFilter, onFilter, query, page, pages, onPageChange, onUpdate, onReviewCancellation }) {
+function OrderManager({ orders, statusFilter, onFilter, query, page, pages, onPageChange, onUpdate, onReviewCancellation, onDelete }) {
   return <section className="admin-content">
     <div className="admin-page-heading"><div><p className="eyebrow">FULFILMENT</p><h1>Orders</h1><p>Review customer orders, update fulfilment and add tracking references.</p></div><div className="order-filter-wrap"><label htmlFor="order-status-filter">Show</label><select id="order-status-filter" value={statusFilter} onChange={(event) => onFilter(event.target.value)}><option value="all">All statuses</option><option value="cancellation-request">Cancellation requests</option>{STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}</select></div></div>
     <form className="table-toolbar" onSubmit={(event) => {
       event.preventDefault();
       onFilter(statusFilter, String(new FormData(event.currentTarget).get("query") || "").trim());
     }}><label className="admin-search"><Search size={16} /><input name="query" defaultValue={query} aria-label="Order number or customer email" placeholder="Order number or customer email" maxLength={100} /></label><button className="admin-secondary">Search orders</button></form>
-    <div className="orders-list">{orders.map((order) => <OrderCard key={order._id} order={order} onUpdate={onUpdate} onReviewCancellation={onReviewCancellation} />)}{!orders.length && <EmptyState message="No orders match this status yet." />}</div>
+    <div className="orders-list">{orders.map((order) => <OrderCard key={order._id} order={order} onUpdate={onUpdate} onReviewCancellation={onReviewCancellation} onDelete={onDelete} />)}{!orders.length && <EmptyState message="No orders match this status yet." />}</div>
     {pages > 1 && <div className="orders-pagination"><button className="admin-secondary" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>Previous</button><span>Page {page} of {pages}</span><button className="admin-secondary" disabled={page >= pages} onClick={() => onPageChange(page + 1)}>Next</button></div>}
   </section>;
 }
@@ -218,17 +234,30 @@ function OrderTable({ orders, compact = false }) {
   return <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th></tr></thead><tbody>{orders.map((order) => <tr key={order._id}><td><strong>{order.orderNumber}</strong><small className="table-date">{new Date(order.createdAt).toLocaleDateString()}</small></td><td>{order.customer.firstName} {order.customer.lastName}<small>{order.customerId?.customerId || "Legacy order"}</small></td><td>{money(order.total)}</td><td><OrderStatus status={order.status} /></td></tr>)}</tbody></table></div>;
 }
 
-function OrderCard({ order, onUpdate, onReviewCancellation }) {
+function OrderCard({ order, onUpdate, onReviewCancellation, onDelete }) {
   const [trackingNumber, setTrackingNumber] = useState(order.trackingNumber || "");
   const [shipping, setShipping] = useState(order.shipping || 0);
   const [cancellationNote, setCancellationNote] = useState("");
   const [reviewingCancellation, setReviewingCancellation] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const cancellation = order.cancellationRequest || {};
   const onlinePayment = ["stripe", "stripe_upi"].includes(order.paymentMethod);
   const allowShippingEdit = !onlinePayment && order.paymentStatus === "pending" && ["pending", "confirmed", "packed"].includes(order.status);
   const nextStatus = STATUSES[STATUSES.indexOf(order.status) + 1];
   const canCancel = !onlinePayment && ["pending", "confirmed", "packed"].includes(order.status);
+  const canDelete = ["delivered", "cancelled"].includes(order.status) && cancellation.status !== "pending" && !order.stripeRefundPending;
+
+  async function remove() {
+    if (!window.confirm(`Delete order ${order.orderNumber} from the admin list? The order will stay in the customer's history.`)) return;
+    setDeleting(true);
+    try {
+      await onDelete(order);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   async function review(decision) {
     setReviewingCancellation(true);
     try {
@@ -246,7 +275,7 @@ function OrderCard({ order, onUpdate, onReviewCancellation }) {
       <div className="order-admin-ident"><span className="order-icon"><ClipboardList size={17} /></span><div><strong>{order.orderNumber}</strong><small>{new Date(order.createdAt).toLocaleString()}</small></div></div>
       <div className="order-customer"><strong>{order.customer.firstName} {order.customer.lastName}</strong><small>{order.customerId?.customerId ? `${order.customerId.customerId} · ` : ""}{order.customer.email} · {order.customer.phone}</small></div>
       <strong className="order-admin-total">{money(order.total)}</strong><OrderStatus status={order.status} />
-      <button className="expand-order" onClick={() => setExpanded((value) => !value)} aria-label="Toggle order details"><ChevronDown className={expanded ? "accordion-open" : ""} size={17} /></button>
+      <button className="expand-order" onClick={() => setExpanded((value) => !value)} aria-label="Toggle order details" aria-expanded={expanded}><ChevronDown className={expanded ? "accordion-open" : ""} size={17} /></button>
     </div>
     {expanded && <div className="order-admin-detail">
       <div className="order-admin-items">{order.items.map((item, index) => <div className="order-admin-item" key={`${item.productId}-${index}`}><img src={item.image} alt="" /><div><strong>{item.name}</strong><small>{item.color} · {item.size} · Qty {item.quantity}</small></div><b>{money(item.unitPrice * item.quantity)}</b></div>)}</div>
@@ -260,6 +289,10 @@ function OrderCard({ order, onUpdate, onReviewCancellation }) {
         {nextStatus && nextStatus !== "cancelled" && <option value={nextStatus}>{nextStatus}</option>}
         {canCancel && <option value="cancelled">cancelled</option>}
       </select></label><label>Payment<select value={order.paymentStatus} disabled={["stripe", "stripe_upi"].includes(order.paymentMethod)} onChange={(event) => onUpdate(order, { paymentStatus: event.target.value })}><option value="pending">Pending</option><option value="paid">Paid</option><option value="refunded">Refunded</option><option value="failed">Failed</option></select></label><label>Shipping (₹)<input type="number" min="0" step="0.01" disabled={!allowShippingEdit} value={shipping} onChange={(event) => setShipping(event.target.value)} /></label><label className="tracking-field">Tracking number<input value={trackingNumber} onChange={(event) => setTrackingNumber(event.target.value)} placeholder="Add carrier reference" /></label><button className="admin-secondary" onClick={() => onUpdate(order, { trackingNumber, ...(allowShippingEdit && { shipping: Number(shipping) }) })}>Save updates</button></div>
+      <div className="order-delete-controls">
+        {!canDelete && <small>Available for delivered or cancelled orders once any cancellation request or refund is resolved.</small>}
+        <button className="admin-secondary" disabled={!canDelete || deleting} onClick={remove}><Trash2 size={15} /> {deleting ? "Deleting…" : "Delete order"}</button>
+      </div>
     </div>}
   </article>;
 }
@@ -270,12 +303,13 @@ function EmptyState({ message }) { return <div className="empty-admin-state"><Bo
 function ProductEditor({ product, token, busy, onClose, onSave }) {
   const originalImageIds = new Set(product?.imageAssets?.map((image) => image.publicId) || []);
   const [values, setValues] = useState(() => ({
-    name: product?.name || "", category: product?.category || "", price: product?.price ?? "", compareAtPrice: product?.compareAtPrice || "", tag: product?.tag || "", description: product?.description || "", material: product?.material || "", fit: product?.fit || "", care: product?.care || "", published: product?.published || false, featured: product?.featured || false,
+    name: product?.name || "", category: product?.category || "", price: product?.price ?? "", compareAtPrice: product?.compareAtPrice || "", tag: product?.tag || "", description: product?.description || "", material: product?.material || "", fit: product?.fit || "", care: product?.care || "", published: product ? Boolean(product.published) : true, featured: product?.featured || false,
   }));
   const [images, setImages] = useState(product?.imageAssets || []);
   const [inventory, setInventory] = useState(() => createInventory(product));
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const saveLabel = !values.published ? "Save draft" : product?.published ? "Save changes" : "Publish product";
   const existingCategory = product?.category;
   const categoryOptions = existingCategory && !productCategories.includes(existingCategory)
     ? [...productCategories, existingCategory]
@@ -373,6 +407,15 @@ function ProductEditor({ product, token, busy, onClose, onSave }) {
         </select>
       </label>
     </div><div className="editor-two-col"><label>Price (INR)<input type="number" min="0" step="0.01" value={values.price} onChange={set("price")} required /></label><label>Compare at price<input type="number" min="0" step="0.01" value={values.compareAtPrice} onChange={set("compareAtPrice")} /></label></div><label>Tag<input value={values.tag} onChange={set("tag")} placeholder="New arrival, Bestseller…" /></label><label>Description<textarea rows="3" value={values.description} onChange={set("description")} required /></label><div className="editor-three-col"><label>Material<input value={values.material} onChange={set("material")} /></label><label>Fit<input value={values.fit} onChange={set("fit")} /></label><label>Care<input value={values.care} onChange={set("care")} /></label></div>
+    <div className="editor-checks">
+      <label><input type="checkbox" checked={values.published} onChange={set("published")} /> Publish on storefront</label>
+      <label><input type="checkbox" checked={values.featured} onChange={set("featured")} /> Feature in collection</label>
+    </div>
     <ProductInventory inventory={inventory} setInventory={setInventory} disabled={busy || uploading} />
-    <div className="upload-heading"><div><strong>Product images</strong><small>JPG, PNG or WebP · up to 8 MB each</small></div><label className="upload-button"><ImagePlus size={16} />{uploading ? "Uploading…" : "Upload images"}<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={handleUpload} disabled={uploading} /></label></div><div className="editor-images">{images.map((image, index) => <div key={image.publicId} className="editor-image"><img src={image.url} alt={`Product image ${index + 1}`} /><button type="button" onClick={() => removeImage(image)} aria-label="Remove image"><X size={14} /></button><span>{index === 0 ? "Cover" : `Image ${index + 1}`}</span></div>)}</div><div className="editor-checks"><label><input type="checkbox" checked={values.published} onChange={set("published")} /> Publish on storefront</label><label><input type="checkbox" checked={values.featured} onChange={set("featured")} /> Feature in collection</label></div></div><footer className="editor-footer"><button type="button" className="admin-secondary" onClick={handleClose} disabled={busy || uploading}>Cancel</button><button className="admin-primary" disabled={busy || uploading}>{busy ? "Saving…" : <><Check size={16} /> Save product</>}</button></footer></form></div>;
+    <div className="upload-heading"><div><strong>Product images</strong><small>JPG, PNG or WebP · up to 8 MB each</small></div><label className="upload-button"><ImagePlus size={16} />{uploading ? "Uploading…" : "Upload images"}<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={handleUpload} disabled={uploading} /></label></div><div className="editor-images">{images.map((image, index) => <div key={image.publicId} className="editor-image"><img src={image.url} alt={`Product image ${index + 1}`} /><button type="button" onClick={() => removeImage(image)} aria-label="Remove image"><X size={14} /></button><span>{index === 0 ? "Cover" : `Image ${index + 1}`}</span></div>)}</div></div>
+    <footer className="editor-footer">
+      <button type="button" className="admin-secondary" onClick={handleClose} disabled={busy || uploading}>Cancel</button>
+      <button className="admin-primary" disabled={busy || uploading}>{busy ? "Saving…" : <><Check size={16} /> {saveLabel}</>}</button>
+    </footer>
+  </form></div>;
 }

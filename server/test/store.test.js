@@ -165,7 +165,10 @@ test("D2 catalog, checkout, stock and fulfilment against a replica set", {
   const productResponse = await request("POST", "/api/admin/products", { token: admin, body: garment });
   assert.equal(productResponse.status, 201);
   const product = (await productResponse.json()).product;
-  assert.equal((await request("POST", "/api/admin/products", { token: admin, body: { ...garment, name: "Hidden Piece", published: false } })).status, 201);
+  const draftData = { ...garment, name: "Hidden Piece", published: false };
+  const draftResponse = await request("POST", "/api/admin/products", { token: admin, body: draftData });
+  assert.equal(draftResponse.status, 201);
+  const { product: draft } = await draftResponse.json();
   const search = await request("GET", "/api/products?search=cotton+stone&category=Women&size=M&available=1");
   const catalog = await search.json();
   assert.deepEqual(catalog.products.map(({ slug }) => slug), [product.slug]);
@@ -199,11 +202,30 @@ test("D2 catalog, checkout, stock and fulfilment against a replica set", {
   assert.equal((await request("PUT", `/api/admin/products/${product.id}`, { token: admin, body: { ...garment, revision: product.revision } })).status, 409);
   const tracked = await request("POST", "/api/orders/track", { token: customer, body: { number: order.orderNumber } });
   assert.equal(tracked.status, 200);
+  const deleteOrder = (token = admin) => request("DELETE", `/api/admin/orders/${order.id}`, { token });
+  assert.equal((await deleteOrder()).status, 409);
   assert.equal((await request("POST", `/api/account/orders/${order.orderNumber}/cancellation-request`, { token: customer, body: { reason: "Ordered the wrong size." } })).status, 201);
   const review = () => request("PATCH", `/api/admin/orders/${order.id}/cancellation-request`, { token: admin, body: { decision: "approve" } });
   const reviews = await Promise.all([review(), review()]);
   assert.deepEqual(reviews.map(({ status }) => status).sort(), [200, 409]);
   assert.equal((await Product.findById(product.id)).variants[0].stock, 1);
+
+  await t.test("admins can remove a resolved order from the list while preserving its history", async () => {
+    const list = async () => (await request("GET", `/api/admin/orders?status=cancelled&search=${order.orderNumber}&page=2&limit=1`, { token: admin })).json();
+    const visible = await list();
+    assert.deepEqual(visible.orders.map(({ orderNumber }) => orderNumber), [order.orderNumber]);
+    assert.equal(visible.page, 1);
+    assert.equal((await deleteOrder(customer)).status, 401);
+    const removals = await Promise.all([deleteOrder(), deleteOrder()]);
+    assert.deepEqual(removals.map(({ status }) => status), [204, 204]);
+    assert.deepEqual(await list(), { orders: [], total: 0, page: 1, pages: 0 });
+    assert.equal((await request("PATCH", `/api/admin/orders/${order.id}`, { token: admin, body: { trackingNumber: "NEW" } })).status, 404);
+
+    const history = await (await request("GET", "/api/account/orders", { token: customer })).json();
+    assert.equal(history.orders.find(({ orderNumber }) => orderNumber === order.orderNumber).status, "cancelled");
+    assert.equal((await postOrder(keys[successful])).status, 409);
+    assert.equal((await Product.findById(product.id)).variants[0].stock, 1);
+  });
 
   process.env.STRIPE_SECRET_KEY = "sk_test_stub";
   process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_stub";
@@ -316,5 +338,20 @@ test("D2 catalog, checkout, stock and fulfilment against a replica set", {
     } finally {
       process.env.NODE_ENV = "test";
     }
+  });
+
+  await t.test("publishing an existing draft makes it visible in the storefront", async () => {
+    const path = `/product/${draft.slug}`;
+    assert.equal((await request("GET", path)).status, 404);
+    const response = await request("PUT", `/api/admin/products/${draft.id}`, {
+      token: admin,
+      body: { ...draftData, revision: draft.revision, published: true },
+    });
+    assert.equal(response.status, 200);
+    const catalog = await (await request("GET", "/api/products?search=Hidden+Piece")).json();
+    assert.deepEqual(catalog.products.map(({ id }) => id), [draft.id]);
+    const page = await request("GET", path);
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), /<h1>Hidden Piece<\/h1>/);
   });
 });

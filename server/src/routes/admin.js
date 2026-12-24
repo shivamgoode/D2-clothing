@@ -140,20 +140,41 @@ router.delete("/products/:id", async (req, res) => {
 });
 
 router.get("/orders", async (req, res) => {
-  const filter = req.query.status === "cancellation-request"
-    ? { "cancellationRequest.status": "pending" }
-    : orderStatuses.includes(req.query.status) ? { status: req.query.status } : {};
+  const filter = { adminDeletedAt: null };
+  if (req.query.status === "cancellation-request") filter["cancellationRequest.status"] = "pending";
+  else if (orderStatuses.includes(req.query.status)) filter.status = req.query.status;
   if (typeof req.query.search === "string" && req.query.search.trim()) {
     const search = req.query.search.trim().slice(0, 100);
     filter.$or = [{ orderNumber: search.toUpperCase() }, { "customer.email": search.toLowerCase() }];
   }
-  const page = Math.min(10000, Math.max(1, Number.parseInt(req.query.page, 10) || 1));
+  const requestedPage = Math.min(10000, Math.max(1, Number.parseInt(req.query.page, 10) || 1));
   const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 30));
-  const [orders, total] = await Promise.all([
-    Order.find(filter).populate("customerId", "customerId").sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
-    Order.countDocuments(filter),
-  ]);
-  return res.json({ orders, page, pages: Math.ceil(total / limit), total });
+  const total = await Order.countDocuments(filter);
+  const pages = Math.ceil(total / limit);
+  const page = Math.min(requestedPage, Math.max(1, pages));
+  const orders = await Order.find(filter).populate("customerId", "customerId").sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean();
+  return res.json({ orders, page, pages, total });
+});
+
+router.delete("/orders/:id", async (req, res) => {
+  if (!mongoose.isObjectIdOrHexString(req.params.id)) throw orderError("Order not found.", 404);
+  const result = await Order.updateOne(
+    {
+      _id: req.params.id,
+      adminDeletedAt: null,
+      status: { $in: ["delivered", "cancelled"] },
+      "cancellationRequest.status": { $ne: "pending" },
+      stripeRefundPending: { $ne: true },
+    },
+    { $set: { adminDeletedAt: new Date() } },
+    { timestamps: false },
+  );
+  if (!result.matchedCount) {
+    const order = await Order.findById(req.params.id).select("adminDeletedAt").lean();
+    if (!order) throw orderError("Order not found.", 404);
+    if (!order.adminDeletedAt) throw orderError("Only delivered or cancelled orders with no pending cancellation or refund can be deleted.", 409);
+  }
+  return res.status(204).end();
 });
 
 router.patch("/orders/:id/cancellation-request", async (req, res) => {
@@ -203,7 +224,7 @@ router.patch("/orders/:id", async (req, res) => {
   if (!mongoose.isObjectIdOrHexString(req.params.id)) throw orderError("Order not found.", 404);
   const { status, paymentStatus, trackingNumber, shipping } = req.body || {};
   const updated = await mongoose.connection.transaction(async (session) => {
-    const order = await Order.findById(req.params.id).session(session);
+    const order = await Order.findOne({ _id: req.params.id, adminDeletedAt: null }).session(session);
     if (!order) throw orderError("Order not found.", 404);
     const online = onlinePayments.includes(order.paymentMethod);
     if (order.stripeRefundPending) throw orderError("A Stripe refund is in progress for this order.", 409);
