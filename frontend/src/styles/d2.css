@@ -38,6 +38,7 @@ button:disabled { cursor: not-allowed; }
 .d2-wordmark { display: block; width: fit-content; }
 .d2-nav-brand { display: grid; justify-items: center; width: fit-content; padding-block: 8px; }
 .d2-nav-brand-mark { font: 400 37px/.93 "Permanent Marker", "Arial Black", sans-serif; letter-spacing: -.06em; }
+.d2-nav-brand-accent { color: var(--d2-accent); }
 .d2-nav-brand-name { margin-top: 4px; font-size: 9px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
 .d2-links, .d2-actions { display: flex; align-items: center; }
 .d2-links { gap: clamp(18px, 2.6vw, 37px); }
@@ -196,7 +197,7 @@ html, body { background: #09090a; color: #f3f1ef; }
 .d2-collections a:hover, .d2-collections a[aria-current] { border-color: var(--d2-accent); background: var(--d2-accent); color: var(--d2-accent-ink); }
 .d2-story { background: #141416; border-block: 1px solid #29292c; }
 .d2-story-copy > p:last-child { color: #b9b5b3; }
-.d2-story-image { border: 1px solid #333336; filter: grayscale(.3) contrast(1.05); }
+.d2-story-image { filter: grayscale(.3) contrast(1.05); }
 .d2-faq { color: #f3f1ef; }
 .faq-list, .faq-item { border-color: #303033; }
 .faq-question { color: #f3f1ef; }

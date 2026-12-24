@@ -24,7 +24,7 @@ export default function Navbar({ cartCount, customer, overHero }) {
           {menuOpen ? <X size={21} /> : <Menu size={21} />}
         </button>
         <a className="d2-nav-brand" href="/" aria-label="D2 home">
-          <span className="d2-nav-brand-mark">D2</span>
+          <span className="d2-nav-brand-mark">D<span className="d2-nav-brand-accent">@</span></span>
           <span className="d2-nav-brand-name">Clothing</span>
         </a>
         <div
