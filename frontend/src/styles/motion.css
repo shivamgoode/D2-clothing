@@ -1,0 +1,110 @@
+/* Keep panels mounted so opening and closing both follow the content height. */
+.disclosure { display: grid; grid-template-rows: 1fr; }
+.disclosure > div { overflow: hidden; }
+.disclosure[aria-hidden="true"] { grid-template-rows: 0fr; opacity: 0; visibility: hidden; }
+
+@keyframes d2-rise {
+  from { opacity: 0; translate: 0 var(--rise, 22px); }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes d2-pop {
+  0% { scale: .82; }
+  55% { scale: 1.13; }
+  100% { scale: 1; }
+}
+@keyframes d2-depth {
+  to { translate: 0 13%; scale: 1.045; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root { --d2-ease: cubic-bezier(.22, 1, .36, 1); }
+
+  /* Individual translate keeps the original rotation on the hero lettering. */
+  .d2-nav, .d2-hero-copy > *, .d2-catalog h1, .d2-bag h1, .d2-bag-empty,
+  .account-auth-card, .account-welcome, .checkout-heading, .track-heading,
+  .order-confirmation, .empty-checkout, .tracked-order, .not-found-page > div {
+    animation: d2-rise .55s var(--d2-ease) backwards;
+  }
+  .d2-nav { --rise: -8px; animation-duration: .38s; }
+  .d2-hero-copy > p { animation-delay: 80ms; }
+  .d2-hero-actions { animation-delay: 155ms; }
+
+  @supports (view-timeline-name: --hero) {
+    .d2-hero { view-timeline-name: --hero; view-timeline-inset: 0; }
+    .d2-hero-media {
+      animation: d2-depth linear both;
+      animation-timeline: --hero;
+      animation-range: exit 0% exit 100%;
+    }
+  }
+
+  [data-reveal="pending"]:not(:focus-within) { opacity: 0; }
+  [data-reveal="entered"] {
+    animation: d2-rise .55s var(--d2-ease) var(--stagger, 0ms) backwards;
+  }
+  [data-reveal="entered"]:focus-within { opacity: 1 !important; translate: none !important; }
+  .product-card:nth-child(4n + 2), .d2-story-copy h2,
+  .d2-footer-inner > div:nth-child(2), .account-details > div:nth-child(2) { --stagger: 55ms; }
+  .product-card:nth-child(4n + 3), .d2-story-copy > p:last-child,
+  .d2-footer-inner > div:nth-child(3), .account-details > div:nth-child(3) { --stagger: 110ms; }
+  .product-card:nth-child(4n), .d2-story-image { --stagger: 165ms; }
+  .faq-item, .product-accordion, .account-auth-form > *, .tracking-stage { --rise: 12px; }
+  @media (max-width: 850px) {
+    .product-card:nth-child(odd), .d2-story-image { --stagger: 0ms; }
+    .product-card:nth-child(even) { --stagger: 55ms; }
+    .d2-links.open { --rise: -10px; animation: d2-rise .28s var(--d2-ease); }
+  }
+
+  .disclosure {
+    transition: grid-template-rows .32s var(--d2-ease), opacity .22s, visibility .32s;
+  }
+  .bag-toast, .account-cancel-form, .size-guide-note, .account-error,
+  .checkout-error, .track-error, .product-notice, .payment-notice {
+    --rise: 10px;
+    animation: d2-rise .3s var(--d2-ease);
+  }
+  .d2-nav-count, .quantity-control span { animation: d2-pop .32s ease-out; }
+
+  a, button, .button, .product-add, input, textarea, select,
+  .d2-nav-search, .d2-search, .payment-method-choice {
+    transition: color .2s, background-color .2s, border-color .2s, box-shadow .2s,
+                transform .2s, translate .24s var(--d2-ease), scale .18s;
+  }
+  .d2-nav-search:focus-within, .d2-search:focus-within {
+    border-color: var(--d2-accent);
+    box-shadow: 0 0 0 3px var(--d2-accent-soft);
+  }
+  .d2-links a {
+    background: linear-gradient(currentColor, currentColor) left calc(100% - 7px) / 0 1px no-repeat;
+    transition: background-size .28s var(--d2-ease);
+  }
+  .d2-links a:is(:hover, :focus-visible) { text-decoration: none; background-size: 100% 1px; }
+  :is(a, button) > svg, .d2-nav-brand-mark, .d2-hero-shop::before {
+    transition: translate .28s var(--d2-ease), rotate .28s var(--d2-ease), scale .24s, background-color .2s;
+  }
+  :is(button:enabled, a.button, .d2-collections a, .d2-actions a):active { scale: .96; }
+  .faq-question[aria-expanded="true"] svg { rotate: 180deg; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .d2-nav-brand:hover .d2-nav-brand-mark { rotate: -5deg; scale: 1.06; }
+    .d2-hero-shop:hover::before { rotate: -1deg; scale: 1.035; }
+    .d2-footer-inner a:hover { translate: 4px 0; }
+    .d2-footer-base a:hover, .d2-collections a:hover, .d2-actions a:hover,
+    .color-option:enabled:hover, .size-option:enabled:hover, .product-add:enabled:hover { translate: 0 -2px; }
+    .product-add:enabled:hover svg { rotate: 90deg; }
+    .quantity-control button:enabled:hover, .faq-question:hover, .product-accordion > button:hover,
+    .account-auth-tabs button:hover, .size-guide-button:hover { color: var(--d2-accent); }
+    :is(a, button):hover > .lucide-arrow-up-right { translate: 3px -3px; }
+    :is(a, button):hover > .lucide-arrow-right { translate: 4px 0; }
+    :is(a, button):hover > .lucide-arrow-left { translate: -4px 0; }
+    .d2-hero-note:hover svg { translate: 3px 3px; }
+    .product-main-image img, .d2-story-image { transition: scale .65s var(--d2-ease); }
+    .product-main-image:hover img { scale: 1.04; }
+    .d2-story-image:hover { scale: 1.015; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button:hover, .product-card:hover .product-image img, .product-image:hover .product-view,
+  .product-thumbnail:hover img { transform: none; }
+}

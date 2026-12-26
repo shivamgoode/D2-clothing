@@ -13,7 +13,9 @@ export default function FAQ({ items }) {
             <button className="faq-question" type="button" aria-expanded={isOpen} onClick={() => setActiveIndex(isOpen ? -1 : index)}>
               <span>{question}</span>{isOpen ? <Minus size={19} /> : <Plus size={19} />}
             </button>
-            {isOpen && <p className="faq-answer">{answer}</p>}
+            <div className="disclosure" aria-hidden={!isOpen}>
+              <div><p className="faq-answer">{answer}</p></div>
+            </div>
           </article>
         );
       })}

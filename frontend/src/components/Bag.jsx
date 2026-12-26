@@ -18,7 +18,7 @@ export default function Bag({ items, onQuantity, onRemove }) {
                   {stock < quantity && <p className="d2-stock-note">{stock ? `Only ${stock} left` : "Currently unavailable"}</p>}
                   <div className="quantity-control">
                     <button type="button" onClick={() => onQuantity(item, quantity - 1)} disabled={quantity <= 1} aria-label={`Reduce quantity of ${product.name}`}><Minus size={14} /></button>
-                    <span>{quantity}</span>
+                    <span key={quantity}>{quantity}</span>
                     <button type="button" onClick={() => onQuantity(item, quantity + 1)} disabled={quantity >= Math.min(20, stock)} aria-label={`Increase quantity of ${product.name}`}><Plus size={14} /></button>
                   </div>
                 </div>

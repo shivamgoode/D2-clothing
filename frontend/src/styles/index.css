@@ -524,7 +524,7 @@ body{background:#fbfaf7;color:var(--ink)}
 .product-accordion>button strong{font-size:10px;letter-spacing:.4px;font-weight:600}
 .product-accordion>button svg{color:#81775f;transition:transform .2s}
 .product-accordion>button svg.accordion-open{transform:rotate(180deg)}
-.product-accordion>p{margin:-2px 20px 15px 0;color:#77786f;font-size:10px;line-height:1.75}
+.product-accordion p{margin:-2px 20px 15px 0;color:#77786f;font-size:10px;line-height:1.75}
 .product-assurance{display:flex;align-items:center;gap:7px;margin:17px 0 0;color:#77786f;font-size:9px}
 .product-assurance svg{color:#788c62}
 .checkout-container{max-width:1040px}

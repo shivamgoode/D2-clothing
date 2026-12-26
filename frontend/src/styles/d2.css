@@ -256,7 +256,7 @@ html, body { background: #09090a; color: #f3f1ef; }
 .product-detail-copy h1, .checkout-heading h1, .not-found-page h1 { color: #f3f1ef; }
 .product-detail-price { color: #f3f1ef; }
 .product-detail-price span { color: #aaa6a7; }
-.product-detail-description, .product-service-notes, .product-accordion > p, .product-assurance { color: #b0acad; }
+.product-detail-description, .product-service-notes, .product-accordion p, .product-assurance { color: #b0acad; }
 .variant-block, .quantity-label, .product-accordion, .product-accordion:last-child { border-color: #343437; }
 .variant-label > strong, .product-accordion > button { color: #ece9e7; }
 .variant-label > span, .size-guide-button { color: #aaa7a6; }

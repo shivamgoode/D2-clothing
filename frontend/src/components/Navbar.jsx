@@ -52,7 +52,7 @@ export default function Navbar({ cartCount, customer, overHero }) {
           </a>
           <a className="d2-nav-bag" href="/checkout" aria-label={`Shopping bag, ${cartCount} items`}>
             <ShoppingBag size={22} />
-            <span aria-hidden="true" className="d2-nav-count">{cartCount}</span>
+            <span key={cartCount} aria-hidden="true" className="d2-nav-count">{cartCount}</span>
           </a>
         </div>
       </nav>

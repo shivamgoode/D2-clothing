@@ -11,6 +11,7 @@ import Footer from "./components/Footer.jsx";
 import Bag from "./components/Bag.jsx";
 import { catalogOptions, isCatalogPath, productUrl } from "./lib/catalog.js";
 import { getMetadata } from "./lib/seo.js";
+import { observeScrollMotion } from "./lib/motion.js";
 import { loadCurrentCustomer, loadProduct, loadProducts, loadStoreConfig, loadStory, setCustomerToken } from "./api/storeApi.js";
 
 const cartKey = "arusa-cart";
@@ -63,6 +64,8 @@ export default function App({ initial = {} }) {
   const [bagMessage, setBagMessage] = useState("");
   const isExpressCheckout = params.get("step") === "buy-now";
   const shouldRefreshBag = path === "/checkout" && !params.has("payment");
+
+  useEffect(observeScrollMotion, []);
 
   useEffect(() => {
     setCartItems(readCart());

@@ -64,7 +64,7 @@ export default function ProductDetail({ product, onBack, onAddToBag, onBuyNow })
         <button className="back-to-shop" onClick={onBack}><ArrowLeft size={16} /> Back to the collection</button>
         <div className="product-detail-grid">
           <div className="product-gallery">
-            <div className="product-main-image">{product.gallery[activeImage] && <img src={product.gallery[activeImage]} alt={`${product.name} — view ${activeImage + 1}`} />}<span className="product-detail-tag">{product.tag}</span></div>
+            <div className="product-main-image">{product.gallery[activeImage] && <img key={activeImage} src={product.gallery[activeImage]} alt={`${product.name} — view ${activeImage + 1}`} />}<span className="product-detail-tag">{product.tag}</span></div>
             <div className="product-thumbnails" aria-label="Product images">
               {product.gallery.map((image, index) => <button key={image} className={activeImage === index ? "product-thumbnail active" : "product-thumbnail"} onClick={() => setActiveImage(index)} aria-label={`View product image ${index + 1}`} aria-pressed={activeImage === index}><img src={image} alt="" /></button>)}
             </div>
@@ -99,7 +99,7 @@ export default function ProductDetail({ product, onBack, onAddToBag, onBuyNow })
               {openDetails === "Size guide" && <p className="size-guide-note">For the best fit, compare your usual measurements with the garment measurements. Between sizes? Choose the larger size for a more relaxed fit.</p>}
             </div>
 
-            <div className="variant-label quantity-label"><strong>Quantity</strong><div className="quantity-control"><button onClick={() => setQuantity((value) => Math.max(1, value - 1))} aria-label="Reduce quantity"><Minus size={14} /></button><span>{quantity}</span><button onClick={() => setQuantity((value) => Math.min(Math.min(selectedVariant?.stock || 20, 20), value + 1))} disabled={Boolean(selectedVariant && quantity >= Math.min(selectedVariant.stock, 20))} aria-label="Increase quantity"><Plus size={14} /></button></div></div>
+            <div className="variant-label quantity-label"><strong>Quantity</strong><div className="quantity-control"><button onClick={() => setQuantity((value) => Math.max(1, value - 1))} aria-label="Reduce quantity"><Minus size={14} /></button><span key={quantity}>{quantity}</span><button onClick={() => setQuantity((value) => Math.min(Math.min(selectedVariant?.stock || 20, 20), value + 1))} disabled={Boolean(selectedVariant && quantity >= Math.min(selectedVariant.stock, 20))} aria-label="Increase quantity"><Plus size={14} /></button></div></div>
             {notice && <p className="product-notice" role="alert">{notice}</p>}
             <div className="product-purchase-actions">
               <button className="button button-lime add-detail-to-bag" onClick={handleAddToBag} disabled={!selectionIsValid}><ShoppingBag size={17} /> Add to bag</button>
@@ -108,7 +108,16 @@ export default function ProductDetail({ product, onBack, onAddToBag, onBuyNow })
             <div className="product-service-notes"><span><Truck size={16} /> Shipping shown at checkout</span><span><ShieldCheck size={16} /> Order updates available</span></div>
 
             <div className="product-accordions">
-              {[["Product details", `${product.description} ${product.fit}.`], ["Fabric & care", `${product.material}. Follow the garment care label. Wash with similar colours and reshape while damp.`], ["Delivery & returns", "Delivery options and estimated timings are shown during checkout. Contact us if you need help with an order."]].map(([title, content]) => <article className="product-accordion" key={title}><button onClick={() => setOpenDetails(openDetails === title ? "" : title)} aria-expanded={openDetails === title}><strong>{title}</strong><ChevronDown size={16} className={openDetails === title ? "accordion-open" : ""} /></button>{openDetails === title && <p>{content}</p>}</article>)}
+              {[["Product details", `${product.description} ${product.fit}.`], ["Fabric & care", `${product.material}. Follow the garment care label. Wash with similar colours and reshape while damp.`], ["Delivery & returns", "Delivery options and estimated timings are shown during checkout. Contact us if you need help with an order."]].map(([title, content]) => (
+                <article className="product-accordion" key={title}>
+                  <button onClick={() => setOpenDetails(openDetails === title ? "" : title)} aria-expanded={openDetails === title}>
+                    <strong>{title}</strong><ChevronDown size={16} className={openDetails === title ? "accordion-open" : ""} />
+                  </button>
+                  <div className="disclosure" aria-hidden={openDetails !== title}>
+                    <div><p>{content}</p></div>
+                  </div>
+                </article>
+              ))}
             </div>
             <p className="product-assurance"><Check size={14} /> An everyday piece, ready to make your own.</p>
           </div>
