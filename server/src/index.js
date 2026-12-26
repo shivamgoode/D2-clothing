@@ -13,7 +13,7 @@ import publicRoutes from "./routes/public.js";
 import adminRoutes from "./routes/admin.js";
 import customerRoutes from "./routes/customers.js";
 import { stripeWebhook } from "./routes/stripeWebhook.js";
-import { storefrontOrigin, validateConfig } from "./config/store.js";
+import { seoOrigin, storefrontOrigin, validateConfig } from "./config/store.js";
 import { reconcileUnlinkedCheckouts } from "./services/stripePayments.js";
 import { ImageStorageError, localImagePath, localMediaPrefix } from "./services/imageStorage.js";
 import { mountWebApps } from "./storefront/routes.js";
@@ -27,6 +27,7 @@ export async function createApp() {
   const origins = new Set([
     ...String(process.env.ADMIN_ALLOWED_ORIGINS || "").split(","),
     storefrontOrigin(),
+    seoOrigin(),
     process.env.ADMIN_URL,
     process.env.RENDER_EXTERNAL_URL,
     ...(!production ? ["http://localhost:5173", "http://localhost:5174"] : []),
@@ -50,16 +51,18 @@ export async function createApp() {
     res.set("X-Request-Id", req.id);
     next();
   });
+  app.use("/api", (_req, res, next) => { res.set("X-Robots-Tag", "noindex"); next(); });
   app.use("/api", cors((req, callback) => {
     const origin = req.get("origin");
     if (!origin || origins.has(origin)) return callback(null, { origin: true });
 
-    // Vite preserves the browser's Host header when proxying same-origin API requests.
+    // HTTPS storefront aliases can share /api without being the configured canonical URL.
+    // Vite also preserves Host for local HTTP requests.
     const hostname = (req.hostname || "").replace(/^\[|\]$/g, "");
-    const sameDevOrigin = !production
-      && (hostname === "localhost" || isIP(hostname) !== 0)
-      && origin === `${req.protocol}://${req.get("host")}`;
-    if (sameDevOrigin) return callback(null, { origin: true });
+    const localDevHost = !production && (hostname === "localhost" || isIP(hostname) !== 0);
+    if ((req.secure || localDevHost) && origin === `${req.protocol}://${req.get("host")}`) {
+      return callback(null, { origin: true });
+    }
 
     return callback(Object.assign(new Error("This website is not allowed to access the store API."), { status: 403 }));
   }));

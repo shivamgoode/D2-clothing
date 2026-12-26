@@ -132,8 +132,24 @@ export default function App({ initial = {} }) {
 
   useEffect(() => {
     if (initial.location) return;
-    document.title = getMetadata(location, { catalog, product, notFound, origin: window.location.origin }).title;
-  }, [initial.location, location, catalog, product, notFound]);
+    if ((productId && !product && !notFound) || (isCatalogPath(path) && !catalog)) return;
+    const metadata = getMetadata(location, {
+      catalog, product, notFound, origin: config?.seoOrigin || window.location.origin,
+    });
+    document.title = metadata.title;
+    for (const name of ["description", "robots"]) {
+      const meta = document.head.querySelector(`meta[name="${name}"]`) || document.createElement("meta");
+      meta.name = name;
+      meta.content = metadata[name];
+      if (!meta.isConnected) document.head.append(meta);
+    }
+    if (config?.seoOrigin) {
+      const link = document.head.querySelector('link[rel="canonical"]') || document.createElement("link");
+      link.rel = "canonical";
+      link.href = metadata.canonical;
+      if (!link.isConnected) document.head.append(link);
+    }
+  }, [initial.location, location, path, productId, catalog, product, notFound, config?.seoOrigin]);
 
   function addToBag(selection) {
     const next = mergeBag(cartItems, selection);

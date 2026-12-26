@@ -18,6 +18,7 @@ test("catalog links normalize filters and preserve browseable collection routes"
   assert.equal(catalogUrl(path, options), "/collections/women?q=cotton&sort=price-asc&size=M&available=1&page=2");
   const data = { origin: "https://shop.example.com", catalog: { total: 25 } };
   assert.equal(getMetadata(catalogUrl(path, options), data).robots, "noindex, follow");
+  assert.equal(getMetadata(catalogUrl(path, options), data).canonical, "https://shop.example.com/collections/women");
   assert.equal(getMetadata(`${path}?page=2`, data).canonical, "https://shop.example.com/collections/women?page=2");
 });
 
@@ -37,7 +38,9 @@ test("D2 catalog, checkout, stock and fulfilment against a replica set", {
   process.env.STOREFRONT_URL = "http://127.0.0.1:4000";
   process.env.ADMIN_ALLOWED_ORIGINS = "https://admin-test.example";
   process.env.ADMIN_URL = "";
-  process.env.RENDER_EXTERNAL_URL = "";
+  const canonicalOrigin = "https://d2-test.onrender.com";
+  process.env.RENDER_EXTERNAL_URL = canonicalOrigin;
+  process.env.SEO_SITE_URL = "";
   process.env.ADMIN_EMAIL = "owner@example.com";
   process.env.ADMIN_PASSWORD_HASH = await bcrypt.hash(password, 10);
   process.env.STRIPE_SECRET_KEY = "";
@@ -180,10 +183,23 @@ test("D2 catalog, checkout, stock and fulfilment against a replica set", {
   assert.equal(page.status, 200);
   const html = await page.text();
   assert.match(html, /<h1>Everyday Overshirt<\/h1>/);
-  assert.match(html, /<link rel="canonical" href="http:\/\/127\.0\.0\.1:4000\/product\/everyday-overshirt">/);
-  assert.match(html, /"price":1500,"itemCondition":"https:\/\/schema.org\/NewCondition","availability":"https:\/\/schema.org\/InStock"/);
+  const canonicalProductUrl = `${canonicalOrigin}/product/${product.slug}`;
+  assert.ok(html.includes(`<link rel="canonical" href="${canonicalProductUrl}">`));
+  const { offers } = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
+  assert.equal(offers.url, canonicalProductUrl);
+  assert.equal(offers.price, 1500);
+  assert.equal(offers.priceCurrency, "INR");
+  assert.equal(offers.availability, "https://schema.org/InStock");
   assert.equal((await request("GET", "/product/missing")).status, 404);
-  assert.match(await (await request("GET", "/sitemap.xml")).text(), /\/collections\/women.*\/product\/everyday-overshirt/);
+  const sitemap = await (await request("GET", "/sitemap.xml")).text();
+  assert.ok(sitemap.includes(`<loc>${canonicalOrigin}/collections/women</loc>`));
+  assert.ok(sitemap.includes(`<loc>${canonicalProductUrl}</loc>`));
+  assert.ok(!sitemap.includes(`/product/${draft.slug}`));
+  const robots = await (await request("GET", "/robots.txt")).text();
+  assert.ok(robots.includes(`Sitemap: ${canonicalOrigin}/sitemap.xml`));
+  const configResponse = await request("GET", "/api/store-config");
+  assert.equal(configResponse.headers.get("X-Robots-Tag"), "noindex");
+  assert.equal((await configResponse.json()).seoOrigin, canonicalOrigin);
   assert.equal((await request("GET", "/admin")).headers.get("X-Robots-Tag"), "noindex, nofollow");
 
   const item = { productId: product.id, quantity: 1, size: "M", color: "Stone" };
@@ -233,6 +249,7 @@ test("D2 catalog, checkout, stock and fulfilment against a replica set", {
   globalThis.fetch = async (url, options) => {
     if (String(url) !== "https://api.stripe.com/v1/checkout/sessions") return httpFetch(url, options);
     const body = new URLSearchParams(options.body);
+    assert.equal(new URL(body.get("success_url")).origin, process.env.STOREFRONT_URL);
     stripeSession = {
       id: "cs_test_d2", status: "open", payment_status: "unpaid", currency: "inr", amount_total: 157900,
       url: "https://checkout.stripe.com/test", metadata: { orderId: body.get("metadata[orderId]"), customerId: body.get("metadata[customerId]") },
@@ -312,7 +329,7 @@ test("D2 catalog, checkout, stock and fulfilment against a replica set", {
     assert.equal(page.status, 200);
     const html = await page.text();
     assert.ok(html.includes(`src="${image.url}"`));
-    assert.ok(html.includes(`content="http://127.0.0.1:4000${image.url}"`));
+    assert.ok(html.includes(`content="${canonicalOrigin}${image.url}"`));
     assert.equal((await request("DELETE", uploadPath, { token: admin, body: { publicId: image.publicId } })).status, 409);
 
     const draft = await uploadImage(uploadPath, "images");

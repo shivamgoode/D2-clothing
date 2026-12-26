@@ -5,7 +5,7 @@ import express from "express";
 import Product from "../models/Product.js";
 import { readStory } from "../models/Story.js";
 import { catalogOptions, catalogUrl, categories, isCatalogPath, productUrl } from "../../../frontend/src/lib/catalog.js";
-import { storeConfig, storefrontOrigin } from "../config/store.js";
+import { seoOrigin, storeConfig } from "../config/store.js";
 import { findCatalog, findPublishedProduct, publishedProducts } from "../services/catalog.js";
 
 const storefrontDist = new URL("../../../frontend/dist/", import.meta.url);
@@ -35,7 +35,7 @@ function renderHead(metadata) {
 }
 
 export async function sitemap(_req, res) {
-  const origin = storefrontOrigin();
+  const origin = seoOrigin();
   const [products, activeCategories] = await Promise.all([
     Product.find(publishedProducts).select("slug updatedAt").sort({ updatedAt: -1 }).limit(49990).lean(),
     Product.distinct("category", publishedProducts),
@@ -52,7 +52,7 @@ export async function sitemap(_req, res) {
 
 export async function mountWebApps(app) {
   app.get(["/sitemap.xml", "/api/sitemap.xml"], sitemap);
-  app.get("/robots.txt", (_req, res) => res.type("text/plain").send(`User-agent: *\nDisallow: /api/\nSitemap: ${storefrontOrigin()}/sitemap.xml\n`));
+  app.get("/robots.txt", (_req, res) => res.type("text/plain").send(`User-agent: *\nDisallow: /api/admin/\nDisallow: /api/account/\nSitemap: ${seoOrigin()}/sitemap.xml\n`));
   if (process.env.NODE_ENV === "production") {
     const builds = [
       ["frontend/dist/index.html", storefrontIndex],
@@ -78,11 +78,12 @@ export async function mountWebApps(app) {
 
   app.get("*", async (req, res, next) => {
     if (req.path === "/api" || req.path.startsWith("/api/") || req.path.startsWith("/admin/")) return next();
-    const url = new URL(req.originalUrl, storefrontOrigin());
+    const config = storeConfig();
+    const url = new URL(req.originalUrl, config.seoOrigin);
     const path = req.path.replace(/\/$/, "") || "/";
     const options = catalogOptions(path, url.searchParams);
     const productMatch = path.match(/^\/product(?:-app)?\/([^/]+)$/);
-    const initial = { location: path + url.search, config: storeConfig() };
+    const initial = { location: path + url.search, config };
 
     if (productMatch) {
       let identifier;
@@ -105,7 +106,7 @@ export async function mountWebApps(app) {
       initial.notFound = !isPrivate(path);
     }
 
-    const metadata = getMetadata(initial.location, { ...initial, origin: storefrontOrigin() });
+    const metadata = getMetadata(initial.location, { ...initial, origin: config.seoOrigin });
     const html = template
       .replace(/<!--d2-head-start-->[\s\S]*?<!--d2-head-end-->/, () => renderHead(metadata))
       .replace('<div id="root"></div>', () => `<div id="root">${renderStorefront(initial)}</div>`)

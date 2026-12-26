@@ -23,9 +23,9 @@ The API loads configuration from `server/.env` when started with a root npm scri
 
 ## Catalog and search
 
-Public collections live at `/shop` and `/collections/{women,men,unisex,accessories}`. Shoppers can search names, descriptions, material, colours and SKUs, filter by size and stock, and sort by recency or price. Product slugs stay stable after a name change. Existing D&K order and customer references remain valid.
+Public collections live at `/shop` and `/collections/{jackets,pants,caps,perfume}`. Shoppers can search names, descriptions, material, colours and SKUs, filter by size and stock, and sort by recency or price. Product slugs stay stable after a name change. Existing D&K order and customer references remain valid.
 
-Public pages are rendered on the server. Product pages include canonical URLs, social cards and Product JSON-LD with the current INR price and availability. Published products and active collections appear in `/sitemap.xml`, linked from `/robots.txt`. Filtered results, account, checkout, tracking and admin pages are marked `noindex`. Submit the live sitemap in Google Search Console after the domain is verified. [Google’s ecommerce search documentation](https://developers.google.com/search/docs/specialty/ecommerce)
+Public pages are rendered on the server. Product pages include canonical URLs, social cards and Product JSON-LD with the current INR price and availability. Published products and active collections appear in `/sitemap.xml`, linked from `/robots.txt`. Filtered results, account, checkout, tracking and admin pages are marked `noindex`. On Render, canonical links and the sitemap use the Web Service URL by default. Set `SEO_SITE_URL` to your custom HTTPS origin when that domain serves the server-rendered storefront. Verify that origin in Google Search Console and submit its `/sitemap.xml`. [Google’s sitemap instructions](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap)
 
 ## Payments and fulfilment
 
@@ -71,7 +71,7 @@ Use the [Render environment template](server/.env.render.example) when filling i
 
 1. Set `NODE_ENV=production`, `NODE_VERSION=24.24.0`, `SKIP_INSTALL_DEPS=true` and `VITE_API_URL=/api`. The explicit build command handles dependency installation. Enter `MONGODB_URI`, `JWT_SECRET`, `ADMIN_EMAIL` and `ADMIN_PASSWORD_HASH`. Add the three `CLOUDINARY_*` values for product and story uploads, and set `SUPPORT_EMAIL` for customer enquiries. Keep local `.env` files out of Git. [Render environment variables](https://render.com/docs/configure-environment-variables) and [Node runtime settings](https://render.com/docs/environment-variables#nodejs)
 2. Use a production MongoDB Atlas connection string with the database name in the path, such as `mongodb+srv://<user>:<encoded-password>@<cluster>/d2_store?retryWrites=true&w=majority`. Give the database user access to D2 and add the Render service's outbound IP ranges to the Atlas IP access list. Configure database backups. Publish your catalog to the database selected by `MONGODB_URI`. [Atlas connection setup](https://www.mongodb.com/docs/atlas/driver-connection/) and [Render outbound IPs](https://render.com/docs/outbound-ip-addresses)
-3. Leave `STOREFRONT_URL` unset to use Render's HTTPS service URL. Set it to the exact HTTPS origin once a custom domain is verified. Set `SHIPPING_FEE`, `PRIVACY_POLICY_URL` and `SHIPPING_RETURNS_URL` for your store. For online payments, configure the Stripe keys together and register the public HTTPS webhook from the payments section. [Render custom domains](https://render.com/docs/custom-domains)
+3. Leave `STOREFRONT_URL` unset to use Render's HTTPS service URL. When your Web Service uses a custom domain, set `STOREFRONT_URL` and `SEO_SITE_URL` to that HTTPS origin. Set `SHIPPING_FEE`, `PRIVACY_POLICY_URL` and `SHIPPING_RETURNS_URL` for your store. For online payments, configure the Stripe keys together and register the public HTTPS webhook from the payments section. [Render custom domains](https://render.com/docs/custom-domains)
 4. Choose **Save, rebuild, and deploy** after entering the environment values. The deploy log should show `npm run start:api` and `D2 store listening on port` followed by Render's assigned port. [Render deployment options](https://render.com/docs/configure-environment-variables#in-the-render-dashboard)
 
 ### Verify the deployment
@@ -108,7 +108,7 @@ If your frontend's `/api/products`, `/api/story` or `/api/store-config` requests
 1. Open `https://YOUR-WEB-SERVICE.onrender.com/api/health` and confirm it returns `"ok": true`. Use the Node Web Service created from the root Blueprint.
 2. Set `VITE_API_URL=https://YOUR-WEB-SERVICE.onrender.com/api` in the **Static Site** environment. Set its Root Directory to `frontend`, Build Command to `npm ci && npm run build:static`, and Publish Directory to `dist`. Redeploy to include the URL in the browser bundle. [Render static Vite builds](https://render.com/tutorials/web-service-vs-static-site/static-sites)
 3. Set `STOREFRONT_URL=https://YOUR-STATIC-SITE.onrender.com` on the **Web Service** and redeploy it. Use the exact HTTPS origin so browser requests are allowed and checkout returns to the public storefront.
-4. Add a Static Site **Rewrite** from `/*` to `/index.html` so direct links to products, collections and checkout load the React app. For server-rendered product pages and the dynamic sitemap, use the combined Web Service URL as the public storefront. [Render rewrites](https://render.com/docs/redirects-rewrites)
+4. Add a Static Site **Rewrite** from `/*` to `/index.html` so direct links to products, collections and checkout load the React app. Submit the Web Service's `/sitemap.xml` in Search Console. Both deployments point crawlers to the server-rendered product URLs. [Render rewrites](https://render.com/docs/redirects-rewrites)
 
 ### Deploy the admin as a Render Static Site
 
